@@ -56,6 +56,13 @@ details summary{cursor:pointer;font-weight:700;color:var(--slate900)} .g{display
 </details>
 </main>
 
+<dialog id="popupMensagem" aria-label="Mensagem de aniversário" style="border:1px solid #cbd5e1;border-radius:16px;padding:22px;width:min(92vw,540px);box-shadow:0 20px 60px #0f172a44">
+<h2 style="margin:0 0 12px;font-size:19px">Mensagem de aniversário</h2>
+<p class="mu">Copie a mensagem e cole onde desejar.</p>
+<textarea id="popupTexto" readonly aria-label="Texto da mensagem" style="width:100%;min-height:170px;resize:vertical"></textarea>
+<p id="copiarStatus" role="status" style="min-height:20px;color:#059669"></p>
+<div class="row" style="justify-content:flex-end"><button id="copiarPopup" class="p">Copiar mensagem</button><button id="fecharPopup">Fechar</button></div>
+</dialog>
 <script>
 const $=s=>document.querySelector(s);
 const FX=[['jovem','Jovem',29],['meia','Meia idade',49],['maduro','Maduro',64],['idoso','Idoso',999]];
@@ -77,7 +84,20 @@ function sortRows(){
  const key=p=>{if(!p)return 9999;const passed=p.mo<tm||(p.mo===tm&&p.d<td);return (passed?10000:0)+p.mo*100+p.d};
  S.rows.sort((a,b)=>{const x=parse(a.data),y=parse(b.data),kx=key(x),ky=key(y);return kx-ky||a.nome.localeCompare(b.nome,'pt-BR',{sensitivity:'base'})});
 }
-function lnk(r,t){const h=new Date().getHours(),s=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';const texto=t;const m=encodeURIComponent(r.nome+'\n'+s+' 😃\n'+texto);return `<a class="b" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${m}">WhatsApp</a><a class="b" target="_blank" rel="noopener" href="https://t.me/share/url?url=%20&text=${m}">Telegram</a>`}
+  function lnk(r,t){return `<button class="s" data-a="texto" data-id="${r.id}">Ver mensagem</button>`}
+  function abrirMensagem(r){
+   const p=parse(r.data);if(!p)return;
+   const x=FX.find(z=>age(p)<=z[2]);if(!x)return;
+   const h=new Date().getHours(),s=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
+   $('#popupTexto').value=r.nome+'\n'+s+' 😃\n'+S.textos[x[0]];
+   $('#copiarStatus').textContent='';
+   $('#popupMensagem').showModal();
+  }
+  async function copiarMensagem(){
+   const campo=$('#popupTexto');
+   try{await navigator.clipboard.writeText(campo.value);$('#copiarStatus').textContent='Mensagem copiada!'}
+   catch(e){campo.focus();campo.select();$('#copiarStatus').textContent='Selecione e copie o texto (Ctrl+C ou toque em Copiar).';}
+  }
 function render(){
  $('#tb').innerHTML=S.rows.map((r,i)=>{
   if(r.id===editId)return `<tr class="ed"><td>${i+1}</td><td><input id="en" value="${esc(r.nome)}" placeholder="Nome"></td><td><input id="ed" value="${esc(r.data)}" placeholder="dd/mm/aaaa" inputmode="numeric" maxlength="10"></td><td colspan="3" class="mu">Enter salva · Esc cancela</td><td class="ac"><button class="s p" data-a="ok" data-id="${r.id}">Salvar</button><button class="s" data-a="cx" data-id="${r.id}">Cancelar</button></td></tr>`;
@@ -97,7 +117,8 @@ function commit(id){
 function cancel(id){const r=S.rows.find(x=>x.id===id);if(r&&!r.nome&&!r.data)S.rows=S.rows.filter(x=>x!==r);editId=null;save();render();msg('')}
 $('#tb').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const id=b.dataset.id,a=b.dataset.a,i=S.rows.findIndex(x=>x.id===id);
- if(a==='ed'){editId=id;render()}
+ if(a==='texto'&&i>=0)abrirMensagem(S.rows[i]);
+   else if(a==='ed'){editId=id;render()}
  else if(a==='ok')commit(id)
  else if(a==='cx')cancel(id)
  else if(a==='dl'){const r=S.rows[i];if(r&&window.confirm('Deseja realmente excluir '+r.nome+'?')){S.rows.splice(i,1);save();render();msg('Linha excluída.')}}
@@ -143,6 +164,8 @@ $('#prt').onclick=()=>{
 function drawTx(){$('#tx').innerHTML=FX.map(z=>`<div><label>${z[1]}</label><textarea data-k="${z[0]}">${esc(S.textos[z[0]])}</textarea></div>`).join('')}
 $('#tx').addEventListener('input',e=>{const k=e.target.dataset.k;if(k){S.textos[k]=e.target.value;save();render()}});
 
+$('#copiarPopup').onclick=copiarMensagem;
+$('#fecharPopup').onclick=()=>$('#popupMensagem').close();
 load();sortRows();drawTx();render();
 </script>
 </body>
